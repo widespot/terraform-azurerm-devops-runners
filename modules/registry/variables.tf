@@ -28,6 +28,7 @@ variable "runner_identity_access" {
   type        = map(object({
     principal_id = string
     read_only    = optional(bool, true)
+    access_right = optional(string, "r")
   }))
   default     = {}
   description = "Map of runner key to User Managed Identity of the runners VM allowed to read the artifacts"

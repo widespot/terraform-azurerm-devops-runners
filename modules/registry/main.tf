@@ -24,6 +24,11 @@ locals {
 
   resource_group_name     = var.resource_group_name
   resource_group_location = var.resource_group_location != null ? var.resource_group_location : data.azurerm_resource_group.resource_group[0].location
+
+  runner_identity_access = {for k,v in var.runner_identity_access: k => {
+    principal_id = v.principal_id
+    access_right = coalesce(v.access_right, v.read_only ? "r" : "crud")
+  }}
 }
 
 data "azurerm_resource_group" "resource_group" {
@@ -69,15 +74,44 @@ data "azurerm_storage_container" "artifacts" {
   storage_account_name    = local.storage_account_id != null ? null : var.storage_account_name
 }
 
-resource "azurerm_role_assignment" "runner_storage_reader" {
-  for_each = var.runner_identity_access
+resource "azurerm_role_definition" "role_definition" {
+  for_each = local.runner_identity_access
 
+  name  = "${local.storage_account_name}/${local.container_name} with access '${each.value.access_right}' for ${each.value.principal_id}"
+  # TODO scope container ?
+  scope = local.storage_account_id
+
+  permissions {
+    actions = [
+      "Microsoft.Storage/storageAccounts/blobServices/containers/read",
+      "Microsoft.Storage/storageAccounts/blobServices/generateUserDelegationKey/action"
+    ]
+
+    data_actions = flatten([
+        strcontains(each.value.access_right, "c") ? [
+        "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/add/action"
+      ] : [],
+        strcontains(each.value.access_right, "r") ? [
+        "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read"
+      ] : [],
+        strcontains(each.value.access_right, "u") ? [
+        "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write"
+      ] : [],
+        strcontains(each.value.access_right, "d") ? [
+        "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/delete"
+      ] : []
+    ])
+  }
+}
+
+resource "azurerm_role_assignment" "runner_storage_reader" {
+  for_each = local.runner_identity_access
+
+  # TODO scope container ?
   scope                = local.storage_account_id
-  # TODO more refined role for read/write
-  # https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles
-  role_definition_name = each.value.read_only ? "Storage Blob Data Reader" : "Storage Blob Data Contributor"
+  role_definition_name = azurerm_role_definition.role_definition[each.key].name
   principal_id         = each.value.principal_id
-  description          = each.value.read_only ? "Read access for ${each.key} VMSS instances and dev VMs" : "Read/Write access for ${each.key} VMSS instances and dev VMs"
+  description          = "Access for ${each.key} VMSS instances and dev VMs"
 }
 
 resource "azurerm_storage_blob" "artifacts" {

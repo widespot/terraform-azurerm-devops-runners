@@ -173,6 +173,7 @@ variable "registry_storage_mounts" {
     cache_path     = optional(string, null)
     read_only      = optional(bool, true)
     container_name = string
+    storage_account_name = optional(string, null)
   }))
   default     = {}
   description = "List of Storage Account container to mount in both the runner and dev VM instances. The name of the Storage account to use is the key of the entries in the map."
