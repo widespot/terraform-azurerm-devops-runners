@@ -77,7 +77,7 @@ data "azurerm_storage_container" "artifacts" {
 resource "azurerm_role_definition" "role_definition" {
   for_each = local.runner_identity_access
 
-  name  = "${local.storage_account_name}/${local.container_name} with access '${each.value.access_right}' for ${each.value.principal_id}"
+  name  = "${local.storage_account_name}/${local.container_name} with access \"${each.value.access_right}\" for ${each.value.principal_id}"
   # TODO scope container ?
   scope = local.storage_account_id
 
