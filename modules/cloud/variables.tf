@@ -204,41 +204,49 @@ variable "devops_handler_version" {
 variable "registry_resource_group_name" {
   type = string
   default = null
+  deprecated  = "use `storage_mounts` instead"
 }
 variable "registry_resource_group_location" {
   type = string
   default = null
+  deprecated  = "use `storage_mounts` instead"
 }
 variable "registry_storage_account_create" {
   type        = bool
   description = "Whether to create the artifact storage account."
   default     = true
+  deprecated  = "use `storage_mounts` instead"
 }
 variable "registry_storage_account_name" {
   type        = string
   description = "The name of the storage account for artifacts. If null, it defaults to the `name` variable (sanitized)."
   default     = null
+  deprecated  = "use `storage_mounts` instead"
 }
 variable "registry_storage_account_id" {
   type        = string
   description = "The id of the storage account for artifacts."
   default     = null
+  deprecated  = "use `storage_mounts` instead"
 }
 
 variable "registry_container_create" {
   type        = bool
   description = "Whether to create the artifact storage container within the storage account."
   default     = true
+  deprecated  = "use `storage_mounts` instead"
 }
 variable "registry_container_id" {
   type        = string
   description = "Id of the container to use for registry"
   default     = null
+  deprecated  = "use `storage_mounts` instead"
 }
 variable "registry_container_name" {
   type        = string
   description = "The name of the storage container for artifacts."
   default     = "artifacts"
+  deprecated  = "use `storage_mounts` instead"
 }
 
 variable "artifacts" {
@@ -254,22 +262,44 @@ variable "registry_mount_enabled" {
   type        = bool
   description = "Whether to mount the artifacts blob container on all runner instances using Blobfuse2 with managed identity."
   default     = true
+  deprecated  = "use `storage_mounts` instead"
 }
 
 variable "registry_mount_path" {
   type        = string
   description = "Path where the artifacts blob container is mounted on runner instances."
   default     = "/mnt/registry"
+  deprecated  = "use `storage_mounts` instead"
 }
 
 variable "registry_mount_cache_path" {
   type        = string
   description = "Local cache path used by Blobfuse2."
   default     = "/var/cache/blobfuse2"
+  deprecated  = "use `storage_mounts` instead"
 }
 
 variable "registry_mount_read_only" {
   type        = bool
   description = "Whether to mount the artifacts blob container in read-only mode on runner instances."
   default     = true
+  deprecated  = "use `storage_mounts` instead"
+}
+
+variable "storage_mounts" {
+  type = map(object({
+    account_resource_group_name = optional(string)
+    account_location = optional(string)
+    account_create = optional(bool, true)
+    account_name = optional(string)
+    account_id = optional(string)
+    container_create = optional(bool, true)
+    container_name = optional(string, "artefacts")
+    container_id = optional(string)
+    mount_enabled = optional(bool, true)
+    mount_path = optional(string)
+    mount_cache_path = optional(string)
+    access_right = optional(string, "r")  #crud
+  }))
+  default = null
 }

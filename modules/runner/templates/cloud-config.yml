@@ -1,10 +1,10 @@
-#cloud-config
+#cloud-config222
 package_update: true
 bootcmd:
   - mkdir -p /etc/blobfuse2
 write_files:
-%{ for storage_account, registry_storage_mount in registry_storage_mounts ~}
-  - path: /etc/blobfuse2/${storage_account}.yaml
+%{ for k, registry_storage_mount in registry_storage_mounts ~}
+  - path: /etc/blobfuse2/${k}.yaml
     permissions: "0600"
     owner: root:root
     content: |
@@ -28,9 +28,9 @@ write_files:
         timeout-sec: 120
       azstorage:
         type: block
-        account-name: ${storage_account}
+        account-name: ${registry_storage_mount.storage_account_name}
         container: ${registry_storage_mount.container_name}
-        endpoint: https://${storage_account}.blob.core.windows.net
+        endpoint: https://${registry_storage_mount.storage_account_name}.blob.core.windows.net
         mode: msi
 %{ endfor ~}
 runcmd:
@@ -44,9 +44,9 @@ runcmd:
   - |
     echo "==== apt install ..."
     apt-get -o DPkg::Lock::Timeout=60 install -y blobfuse2 fuse3 libfuse3-dev
-%{ for storage_account, registry_storage_mount in registry_storage_mounts ~}
+%{ for k, registry_storage_mount in registry_storage_mounts ~}
   - mkdir -p ${registry_storage_mount.cache_path}
   - mkdir -p ${registry_storage_mount.mount_path}
-  - grep -q "^blobfuse2 ${registry_storage_mount.mount_path} " /etc/fstab || echo "blobfuse2 ${registry_storage_mount.mount_path} fuse3 defaults,_netdev,--config-file=/etc/blobfuse2/${storage_account}.yaml,--tmp-path=${registry_storage_mount.cache_path},${registry_storage_mount.blobfuse_option} 0 0" >> /etc/fstab
+  - grep -q "^blobfuse2 ${registry_storage_mount.mount_path} " /etc/fstab || echo "blobfuse2 ${registry_storage_mount.mount_path} fuse3 defaults,_netdev,--config-file=/etc/blobfuse2/${k}.yaml,--tmp-path=${registry_storage_mount.cache_path},${registry_storage_mount.blobfuse_option} 0 0" >> /etc/fstab
 %{ endfor ~}
   - mount -a

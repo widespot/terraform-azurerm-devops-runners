@@ -8,6 +8,23 @@ locals {
   vm_identity_id            = var.vm_identity_id != null ? var.vm_identity_id : var.vm_identity_create ? azurerm_user_assigned_identity.runner[0].id: data.azurerm_user_assigned_identity.runner[0].id
   vm_identity_name          = var.vm_identity_id != null ? split("/", var.vm_identity_id)[8] : local.vm_identity_default_name
   vm_identity_principal_id  = local.vm_identity_create ? azurerm_user_assigned_identity.runner[0].principal_id : data.azurerm_user_assigned_identity.runner[0].principal_id
+
+  storage_mounts = coalesce(var.storage_mounts, {
+    simple = {
+      account_resource_group_name = var.registry_resource_group_name
+      account_location = var.registry_resource_group_location
+      account_create = var.registry_storage_account_create
+      account_name = var.registry_storage_account_name
+      account_id = var.registry_storage_account_id
+      container_create = var.registry_container_create
+      container_name = var.registry_container_name
+      container_id = var.registry_container_id
+      mount_enabled = var.registry_mount_enabled
+      mount_path = var.registry_mount_path
+      mount_cache_path = var.registry_mount_cache_path
+      access_right = var.registry_mount_read_only ? "r" : "crud"
+    }
+  })
 }
 
 data "azurerm_subscription" "subscription" {
@@ -59,22 +76,24 @@ data "azurerm_user_assigned_identity" "runner" {
 }
 
 module "registry" {
+  for_each = local.storage_mounts
+
   source = "../registry"
 
-  storage_account_create  = var.registry_storage_account_create
-  storage_account_name    = var.registry_storage_account_name
-  storage_account_id      = var.registry_storage_account_id
-  container_create        = var.registry_container_create
-  container_name          = var.registry_container_name
-  container_id            = var.registry_container_id
+  storage_account_create  = each.value.account_create
+  storage_account_name    = each.value.account_name
+  storage_account_id      = each.value.account_id
+  container_create        = each.value.container_create
+  container_name          = each.value.container_name
+  container_id            = each.value.container_id
 
-  resource_group_name     = coalesce(var.registry_resource_group_name, local.resource_group_name)
-  resource_group_location = coalesce(var.registry_resource_group_location, local.resource_group_location)
+  resource_group_name     = coalesce(each.value.account_resource_group_name, local.resource_group_name)
+  resource_group_location = coalesce(each.value.account_location, local.resource_group_location)
 
   runner_identity_access = {
     runner = {
       principal_id = local.vm_identity_principal_id,
-      read_only = var.registry_mount_read_only,
+      access_right = each.value.access_right,
     }
   }
 
@@ -82,7 +101,7 @@ module "registry" {
     azurerm_user_assigned_identity.runner
   ]
 
-  artifacts = var.artifacts
+  artifacts = var.storage_mounts != null ? {} : var.artifacts
 }
 
 module "runner" {
@@ -127,12 +146,14 @@ module "runner" {
   devops_agent_enable_script_version = var.devops_agent_enable_script_version
   devops_handler_version = var.devops_handler_version
 
-  registry_storage_mounts = var.registry_mount_enabled ? {(module.registry.storage_account_name) = {
-    mount_path          = var.registry_mount_path
-    cache_path          = var.registry_mount_cache_path
-    read_only           = var.registry_mount_read_only
-    container_name      = module.registry.container_name
-  }} : {}
+  # TODO default mount_path and mount_cache_path when using var.storage_mounts
+  registry_storage_mounts = {for k,v in local.storage_mounts: k=>{
+    mount_path = v.mount_path
+    cache_path = v.mount_cache_path
+    read_only = v.access_right == "r"
+    storage_account_name = module.registry[k].storage_account_name
+    container_name = module.registry[k].container_name
+  } if v.mount_enabled}
 
   depends_on = [
     azurerm_user_assigned_identity.runner

@@ -1,10 +1,12 @@
 # Artifact Storage & Registry Module
 
-This module manages Azure Blob Storage accounts and containers designed to be used by Azure DevOps runner pools for caching, 
+This module manages a Azure Blob Storage container to be used by Azure DevOps runner pools for caching, 
 build artifact storage, and shared file distribution.
 
-It supports creating new storage accounts and containers or integrating with existing ones, uploading local files/artifacts as blobs, 
-and provisioning Azure RBAC role assignments for runner User-Assigned Managed Identities with least-privilege access (`Storage Blob Data Reader` or `Storage Blob Data Contributor`).
+It can be used to provision 
+* The base storage account, 
+* and/or only the container, 
+* and/or simply to set the RBAC for existing storage accounts and containers.
 
 ## Features
 
@@ -15,7 +17,7 @@ and provisioning Azure RBAC role assignments for runner User-Assigned Managed Id
 
 ## Usage Examples
 
-### Standalone Storage Account & Container
+### Initial creation of Storage Account & Container
 
 ```hcl
 module "registry" {
@@ -27,15 +29,17 @@ module "registry" {
 }
 ```
 
-### Storage with Runner Identity Access & Artifact Uploads
+### Later set the Content and Access Rights for existing Storage Account & Container
 
 ```hcl
 module "registry" {
   source = "./modules/registry"
 
-  resource_group_name  = "runners-rg"
-  storage_account_name = "runnerartifactssa"
-  container_name       = "artifacts"
+  resource_group_name   = "runners-rg"
+  resource_group_create = false
+  storage_account_name  = "runnerartifactssa"
+  container_name        = "artifacts"
+  container_create      = false  # => implicit storage_account_create = false
 
   # Grant access to runner managed identities
   runner_identity_access = {
@@ -54,27 +58,6 @@ module "registry" {
     "scripts/init.sh" = {
       source       = "${path.module}/scripts/init.sh"
       content_type = "text/x-shellscript"
-    }
-  }
-}
-```
-
-### Using an Existing Storage Account
-
-```hcl
-module "registry" {
-  source = "./modules/registry"
-
-  resource_group_name    = "runners-rg"
-  storage_account_create = false
-  storage_account_name   = "existingstorageacct"
-  container_name         = "shared-cache"
-  container_create       = true
-
-  runner_identity_access = {
-    "build-runner" = {
-      principal_id = azurerm_user_assigned_identity.runner["build-runner"].principal_id
-      read_only    = true
     }
   }
 }

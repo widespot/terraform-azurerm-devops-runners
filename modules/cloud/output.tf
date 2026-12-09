@@ -108,26 +108,6 @@ output "vm_identity_client_id" {
   value       = local.vm_identity_create ? azurerm_user_assigned_identity.runner[0].client_id : data.azurerm_user_assigned_identity.runner[0].client_id
 }
 
-output "storage_account_id" {
-  description = "The ID of the storage account used for artifacts registry."
-  value       = module.registry.storage_account_id
-}
-
-output "storage_account_name" {
-  description = "The name of the storage account used for artifacts registry."
-  value       = module.registry.storage_account_name
-}
-
-output "container_id" {
-  description = "The ID of the blob container used for artifacts registry."
-  value       = module.registry.container_id
-}
-
-output "container_name" {
-  description = "The name of the blob container used for artifacts registry."
-  value       = module.registry.container_name
-}
-
 output "artifacts_mount_path" {
   description = "The mount path of the artifacts blob container on runner instances, if enabled; null otherwise."
   value       = var.registry_storage_account_create && var.registry_mount_enabled ? var.registry_mount_path : null
