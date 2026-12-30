@@ -21,12 +21,24 @@ variable "resource_group_name" {
   default     = null
 }
 
+variable "virtual_network_resource_group_name" {
+  default     = null
+}
+variable "virtual_network_location" {
+  default     = null
+}
+variable "virtual_network_name" {
+  type        = string
+  description = "The name of the Virtual Network to create if `network_create` is true, or to use. If null, it defaults to the `name` variable followed by `-vnet`."
+  default     = null
+}
 variable "network_create" {
   type        = bool
   description = "Whether to create a new Virtual Network and Subnet for the runner VMSS."
   default     = true
 }
 variable "network_name" {
+  deprecated  = "Use virtual_network_name instead"
   type        = string
   description = "The name of the Virtual Network to create if `network_create` is true, or to use. If null, it defaults to the `name` variable followed by `-vnet`."
   default     = null

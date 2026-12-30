@@ -47,11 +47,11 @@ module "network" {
   source = "../network"
 
   name                    = var.name
-  resource_group_name     = local.resource_group_name
-  resource_group_location = local.resource_group_location
+  resource_group_name     = coalesce(var.virtual_network_resource_group_name, local.resource_group_name)
+  resource_group_location = coalesce(var.virtual_network_location, local.resource_group_location)
 
   network_create  = var.network_create
-  network_name    = var.network_name
+  network_name    = try(coalesce(var.virtual_network_name, var.network_name), null)
   network_cidr    = var.network_cidr
 
   subnet_create = var.subnet_create
