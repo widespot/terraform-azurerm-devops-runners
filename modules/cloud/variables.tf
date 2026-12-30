@@ -57,7 +57,7 @@ variable "subnet_create" {
 variable "subnet_name" {
   type        = string
   description = "The name of the subnet to create if `subnet_create` is true, or to use."
-  default     = "runners"
+  default     = null
 }
 variable "subnet_cidr" {
   type        = string
